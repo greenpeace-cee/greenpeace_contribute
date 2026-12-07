@@ -73,6 +73,7 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
       'sort' => [
         ['id', 'ASC'],
       ],
+      'searchFields' => ['id', 'ba_ref.reference'],
       'columns' => [
         [
           'type' => 'field',
