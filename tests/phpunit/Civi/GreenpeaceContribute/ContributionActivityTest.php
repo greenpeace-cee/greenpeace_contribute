@@ -4,6 +4,7 @@ namespace Civi\GreenpeaceContribute;
 
 use Civi\Api4\Campaign;
 use Civi\Api4\Contribution;
+use Civi\Api4\Payment;
 use Civi\GreenpeaceContribute\Test\GreenpeaceContributeTestCase;
 
 /**
@@ -212,11 +213,11 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
   }
 
   private function pay(int $contributionId, float $amount): void {
-    civicrm_api3('Payment', 'create', [
-      'contribution_id' => $contributionId,
-      'total_amount' => $amount,
-      'payment_instrument_id' => 'Cash',
-    ]);
+    Payment::create(FALSE)
+      ->addValue('contribution_id', $contributionId)
+      ->addValue('total_amount', $amount)
+      ->addValue('payment_instrument_id:name', 'Cash')
+      ->execute();
   }
 
   private function getContributionStatus(int $contributionId): string {
