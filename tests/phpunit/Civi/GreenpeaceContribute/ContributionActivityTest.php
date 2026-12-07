@@ -23,6 +23,7 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
       'Chargeback' => ['Chargeback', 'Completed'],
       'Pending refund' => ['Pending refund', 'Completed'],
       'Pending' => ['Pending', 'Scheduled'],
+      'In Progress' => ['In Progress', 'Scheduled'],
     ];
   }
 
@@ -30,6 +31,7 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
    * @dataProvider contributionStatusProvider
    */
   public function testCreateAddsActivity(string $contributionStatus, string $activityStatus): void {
+    $this->addInProgressStatus();
     $contactId = $this->createContact();
     $campaignId = $this->createCampaign();
     $contributionId = $this->createContribution($contactId, [
@@ -64,6 +66,31 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
     $activity = $this->getContributionActivity($contributionId);
     $this->assertSame($activityId, $activity['id']);
     $this->assertSame('Completed', $activity['status_id:name']);
+  }
+
+  /**
+   * Direct debit batches move contributions to "In Progress" with SQL when
+   * they are submitted, and complete them through API3.
+   */
+  public function testCompletingInProgressContributionUpdatesActivity(): void {
+    $this->addInProgressStatus();
+    $contributionId = $this->createContribution($this->createContact());
+    $activityId = $this->getContributionActivity($contributionId)['id'];
+    \CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_status_id = %1 WHERE id = %2', [
+      1 => [\CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'In Progress'), 'Integer'],
+      2 => [$contributionId, 'Integer'],
+    ]);
+
+    civicrm_api3('Contribution', 'create', [
+      'id' => $contributionId,
+      'contribution_status_id' => 'Completed',
+      'receive_date' => '20260201000000',
+    ]);
+
+    $activity = $this->getContributionActivity($contributionId);
+    $this->assertSame($activityId, $activity['id']);
+    $this->assertSame('Completed', $activity['status_id:name']);
+    $this->assertSame('2026-02-01 00:00:00', $activity['activity_date_time']);
   }
 
   public function testUpdateKeepsActivityInSync(): void {
@@ -184,6 +211,21 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
       'source_record_id' => $contribution['id'],
     ]);
     $this->assertEquals($this->getContributionActivity($contribution['id'])['id'], $activityId);
+  }
+
+  /**
+   * Fresh installs only have "In Progress" as a status of recurring
+   * contributions. Direct debit processing adds it for contributions.
+   */
+  private function addInProgressStatus(): void {
+    \CRM_Core_BAO_OptionValue::ensureOptionValueExists([
+      'option_group_id' => 'contribution_status',
+      'name' => 'In Progress',
+      'value' => 5,
+      'label' => 'In Progress',
+      'is_active' => TRUE,
+      'component_id' => 'CiviContribute',
+    ]);
   }
 
   private function pay(int $contributionId, float $amount): void {
