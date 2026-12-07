@@ -3,7 +3,6 @@
 namespace Civi\GreenpeaceContribute;
 
 use Civi\Api4\Contribution;
-use Civi\Api4\File;
 use Civi\GreenpeaceContribute\Test\GreenpeaceContributeTestCase;
 
 /**
@@ -67,11 +66,10 @@ class ContributionInformationTest extends GreenpeaceContributeTestCase {
   public function testFieldsWithApi4(): void {
     $contactId = $this->createContact();
     $dialogerId = $this->createContact('Dialoger');
-    $fileId = File::create(FALSE)
-      ->addValue('mime_type', 'application/pdf')
-      ->addValue('uri', 'contract.pdf')
-      ->execute()
-      ->single()['id'];
+    $fileId = \CRM_Core_BAO_File::writeRecord([
+      'mime_type' => 'application/pdf',
+      'uri' => 'contract.pdf',
+    ])->id;
     $contributionId = $this->createContribution($contactId, [
       'contribution_information.channel' => 'F2F',
       'contribution_information.contract_number' => '123456',
