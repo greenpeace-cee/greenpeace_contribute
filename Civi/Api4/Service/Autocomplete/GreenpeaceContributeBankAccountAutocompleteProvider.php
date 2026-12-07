@@ -25,7 +25,7 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
 
     if (!is_object($api_request)) return;
     if (!is_a($api_request, 'Civi\Api4\Generic\AutocompleteAction')) return;
-    if (!str_contains($api_request->getFormName(), 'CRM_Custom_Form_CustomDataByType')) return;
+    if (!str_contains($api_request->getFormName() ?? '', 'CRM_Custom_Form_CustomDataByType')) return;
     if ($api_request->getFieldName() !== 'Contribution.contribution_information.from_ba') return;
 
     parse_str(parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY) ?? '', $url_params);
