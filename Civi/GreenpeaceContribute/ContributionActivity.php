@@ -13,9 +13,9 @@ use Civi\Core\Service\AutoSubscriber;
  *
  * Similar to the contribution activity handling in CRM_Contribute_BAO_Contribution,
  * this creates and updates contribution activities when contributions are
- * saved. Unlike core, this ensures an activity is always created even if the
- * contribution is not yet completed. Core deletes the activity together with
- * the contribution.
+ * saved. Unlike core, this creates the activity even if the contribution is not
+ * yet completed. Test and template contributions are skipped. Core deletes the
+ * activity together with the contribution.
  *
  * @package Civi\GreenpeaceContribute
  */
@@ -48,8 +48,9 @@ class ContributionActivity extends AutoSubscriber {
    */
   public static function saveContributionActivity($contributionId) {
     $contribution = \CRM_Contribute_BAO_Contribution::findById($contributionId);
-    // is_test handling is weird in core. skip contribution creation here
-    if ($contribution->is_test) {
+    // is_test handling is weird in core. Template contributions of recurring
+    // contributions are not real contributions.
+    if ($contribution->is_test || $contribution->is_template) {
       return;
     }
 

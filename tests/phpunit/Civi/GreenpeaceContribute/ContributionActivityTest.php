@@ -7,8 +7,8 @@ use Civi\Api4\Contribution;
 use Civi\GreenpeaceContribute\Test\GreenpeaceContributeTestCase;
 
 /**
- * Every non-test contribution has one Contribution activity, whatever its
- * status.
+ * Every contribution except test and template contributions has one
+ * Contribution activity, whatever its status.
  *
  * @group headless
  */
@@ -163,17 +163,17 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
     $this->assertSame([$newContactId], $activity['target_contact_id']);
   }
 
-  /**
-   * Template contributions have a status without a matching activity status.
-   * The activity gets the default status.
-   */
-  public function testTemplateContributionHasActivity(): void {
+  public function testTemplateContributionHasNoActivity(): void {
     $contributionId = $this->createContribution($this->createContact(), [
       'is_template' => TRUE,
       'contribution_status_id:name' => 'Template',
     ]);
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $contributionId)
+      ->addValue('total_amount', 20)
+      ->execute();
 
-    $this->assertSame('Completed', $this->getContributionActivity($contributionId)['status_id:name']);
+    $this->assertSame([], $this->getContributionActivities($contributionId));
   }
 
   public function testPendingTestContributionHasNoActivity(): void {
