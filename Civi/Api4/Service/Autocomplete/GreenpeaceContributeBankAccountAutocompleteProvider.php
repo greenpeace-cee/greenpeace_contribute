@@ -54,13 +54,13 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
     $event->savedSearch['api_params'] = [
       'version' => 4,
       'select' => [
-         'id',
-         'ba_ref.reference',
-         'contact_id',
-       ],
-       'join' => [
-         ['BankAccountReference AS ba_ref', 'LEFT', ['id', '=', 'ba_ref.ba_id']],
-       ],
+        'id',
+        'ba_ref.reference',
+        'contact_id',
+      ],
+      'join' => [
+        ['BankAccountReference AS ba_ref', 'LEFT', ['id', '=', 'ba_ref.ba_id']],
+      ],
     ];
   }
 
