@@ -28,11 +28,12 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
     if (!str_contains($api_request->getFormName(), 'CRM_Custom_Form_CustomDataByType')) return;
     if ($api_request->getFieldName() !== 'Contribution.contribution_information.from_ba') return;
 
-    $referer_header = parse_url($_SERVER['HTTP_REFERER']);
-    parse_str($referer_header['query'], $url_params);
-    $contact_id = $url_params['cid'];
+    parse_str(parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY) ?? '', $url_params);
+    if (empty($url_params['cid'])) {
+      return;
+    }
 
-    $api_request->addFilter('contact_id', $contact_id);
+    $api_request->addFilter('contact_id', $url_params['cid']);
   }
 
   /**
