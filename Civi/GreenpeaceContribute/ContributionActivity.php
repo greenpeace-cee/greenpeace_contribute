@@ -12,9 +12,10 @@ use Civi\Core\Service\AutoSubscriber;
  * Maintain an activity record for contribution
  *
  * Similar to the contribution activity handling in CRM_Contribute_BAO_Contribution,
- * this creates, updates and deletes contribution activities when contributions
- * are modified. Unlike core, this ensures an activity is always created even if
- * the contribution is not yet completed.
+ * this creates and updates contribution activities when contributions are
+ * saved. Unlike core, this ensures an activity is always created even if the
+ * contribution is not yet completed. Core deletes the activity together with
+ * the contribution.
  *
  * @package Civi\GreenpeaceContribute
  */
@@ -27,18 +28,10 @@ class ContributionActivity extends AutoSubscriber {
   }
 
   public static function hook_civicrm_post(GenericHookEvent $event) {
-    if ($event->entity !== 'Contribution' || !in_array($event->action, ['create', 'edit', 'delete']) || empty($event->id)) {
+    if ($event->entity !== 'Contribution' || !in_array($event->action, ['create', 'edit']) || empty($event->id)) {
       return;
     }
-    if ($event->action === 'delete') {
-      Activity::delete(FALSE)
-        ->addWhere('source_record_id', '=', $event->id)
-        ->addWhere('activity_type_id:name', '=', 'Contribution')
-        ->execute();
-    }
-    else {
-      self::saveContributionActivity($event->id);
-    }
+    self::saveContributionActivity($event->id);
   }
 
   /**
