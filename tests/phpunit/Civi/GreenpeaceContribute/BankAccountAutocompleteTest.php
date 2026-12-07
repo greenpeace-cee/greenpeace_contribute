@@ -57,6 +57,31 @@ class BankAccountAutocompleteTest extends GreenpeaceContributeTestCase {
     $this->assertSame([$this->donorAccountId], array_keys($results));
   }
 
+  public static function refererWithoutDonorProvider(): array {
+    return [
+      'no referer' => [NULL],
+      'no query' => ['http://example.org/civicrm/contribute/add'],
+      'no contact ID' => ['http://example.org/civicrm/contribute/add?reset=1&action=add&context=standalone'],
+    ];
+  }
+
+  /**
+   * Without a donor in the form's URL (e.g. a new contribution from the
+   * menu), the field offers all accounts.
+   *
+   * @dataProvider refererWithoutDonorProvider
+   */
+  public function testDonorAccountFieldWithoutDonorOffersAllAccounts(?string $referer): void {
+    if ($referer !== NULL) {
+      $_SERVER['HTTP_REFERER'] = $referer;
+    }
+
+    $results = $this->autocomplete($this->getCustomDataFormParams('from_ba'));
+
+    $this->assertArrayHasKey($this->donorAccountId, $results);
+    $this->assertArrayHasKey($this->otherAccountId, $results);
+  }
+
   public function testDonorAccountFieldOnOtherFormsOffersAllAccounts(): void {
     $_SERVER['HTTP_REFERER'] = $this->contributionFormUrl($this->donorId);
 
