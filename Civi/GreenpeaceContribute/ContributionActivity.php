@@ -98,7 +98,7 @@ class ContributionActivity extends AutoSubscriber {
       $activityParams['status_id:name'] = $activity_status;
     }
     if (!$activityParams['id']) {
-      $activityParams['source_contact_id'] = (int) ($params['source_contact_id'] ?? (\CRM_Core_Session::getLoggedInContactID() ?: $contribution->contact_id));
+      $activityParams['source_contact_id'] = (int) (\CRM_Core_Session::getLoggedInContactID() ?: $contribution->contact_id);
       $activityParams['target_contact_id'] = ($activityParams['source_contact_id'] === (int) $contribution->contact_id) ? [] : [$contribution->contact_id];
     }
     else {
