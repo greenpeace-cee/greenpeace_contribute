@@ -31,7 +31,6 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
    * @dataProvider contributionStatusProvider
    */
   public function testCreateAddsActivity(string $contributionStatus, string $activityStatus): void {
-    $this->addInProgressStatus();
     $contactId = $this->createContact();
     $campaignId = $this->createCampaign();
     $contributionId = $this->createContribution($contactId, [
@@ -73,7 +72,6 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
    * they are submitted, and complete them through API3.
    */
   public function testCompletingInProgressContributionUpdatesActivity(): void {
-    $this->addInProgressStatus();
     $contributionId = $this->createContribution($this->createContact());
     $activityId = $this->getContributionActivity($contributionId)['id'];
     \CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_status_id = %1 WHERE id = %2', [
@@ -211,21 +209,6 @@ class ContributionActivityTest extends GreenpeaceContributeTestCase {
       'source_record_id' => $contribution['id'],
     ]);
     $this->assertEquals($this->getContributionActivity($contribution['id'])['id'], $activityId);
-  }
-
-  /**
-   * Fresh installs only have "In Progress" as a status of recurring
-   * contributions. Direct debit processing adds it for contributions.
-   */
-  private function addInProgressStatus(): void {
-    \CRM_Core_BAO_OptionValue::ensureOptionValueExists([
-      'option_group_id' => 'contribution_status',
-      'name' => 'In Progress',
-      'value' => 5,
-      'label' => 'In Progress',
-      'is_active' => TRUE,
-      'component_id' => 'CiviContribute',
-    ]);
   }
 
   private function pay(int $contributionId, float $amount): void {
