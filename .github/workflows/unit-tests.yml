@@ -13,6 +13,6 @@ jobs:
       civicrm: '["6.21", "master"]'
       php: '["8.5"]'
       dependencies: |
-        https://github.com/greenpeace-cee/org.project60.banking.git
+        https://github.com/Project60/org.project60.banking.git
       test-script: |
         CIVICRM_UF=UnitTests phpunit9 --log-junit "$JUNIT_DIR/phpunit.xml"
