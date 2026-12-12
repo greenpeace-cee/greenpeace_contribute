@@ -3,6 +3,7 @@
 namespace Civi\Api4\Service\Autocomplete;
 
 use Civi\API\Event\PrepareEvent;
+use Civi\Api4\Generic\AutocompleteAction;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\HookInterface;
 use Civi\Core\Service\AutoService;
@@ -23,16 +24,20 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
   public static function on_civi_api_prepare(PrepareEvent $event) {
     $api_request = $event->getApiRequest();
 
-    if (!is_object($api_request)) return;
-    if (!is_a($api_request, 'Civi\Api4\Generic\AutocompleteAction')) return;
-    if (!str_contains($api_request->getFormName(), 'CRM_Custom_Form_CustomDataByType')) return;
-    if ($api_request->getFieldName() !== 'Contribution.contribution_information.from_ba') return;
+    if (
+      !$api_request instanceof AutocompleteAction
+      || !str_contains($api_request->getFormName() ?? '', 'CRM_Custom_Form_CustomDataByType')
+      || $api_request->getFieldName() !== 'Contribution.contribution_information.from_ba'
+    ) {
+      return;
+    }
 
-    $referer_header = parse_url($_SERVER['HTTP_REFERER']);
-    parse_str($referer_header['query'], $url_params);
-    $contact_id = $url_params['cid'];
+    parse_str(parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY) ?? '', $url_params);
+    if (empty($url_params['cid'])) {
+      return;
+    }
 
-    $api_request->addFilter('contact_id', $contact_id);
+    $api_request->addFilter('contact_id', $url_params['cid']);
   }
 
   /**
@@ -42,19 +47,20 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
    * @param Civi\Core\Event\GenericHookEvent $event
    */
   public static function on_civi_search_autocompleteDefault(GenericHookEvent $event) {
-    if (!is_array($event->savedSearch)) return;
-    if ($event->savedSearch['api_entity'] !== 'BankAccount') return;
+    if (!is_array($event->savedSearch) || $event->savedSearch['api_entity'] !== 'BankAccount') {
+      return;
+    }
 
     $event->savedSearch['api_params'] = [
       'version' => 4,
       'select' => [
-         'id',
-         'ba_ref.reference',
-         'contact_id',
-       ],
-       'join' => [
-         ['BankAccountReference AS ba_ref', 'LEFT', ['id', '=', 'ba_ref.ba_id']],
-       ],
+        'id',
+        'ba_ref.reference',
+        'contact_id',
+      ],
+      'join' => [
+        ['BankAccountReference AS ba_ref', 'LEFT', ['id', '=', 'ba_ref.ba_id']],
+      ],
     ];
   }
 
@@ -65,13 +71,15 @@ class GreenpeaceContributeBankAccountAutocompleteProvider extends AutoService im
    * @param Civi\Core\Event\GenericHookEvent $event
    */
   public function on_civi_search_defaultDisplay(GenericHookEvent $event): void {
-    if ($event->display['type'] !== 'autocomplete') return;
-    if ($event->savedSearch['api_entity'] !== 'BankAccount') return;
+    if ($event->display['type'] !== 'autocomplete' || $event->savedSearch['api_entity'] !== 'BankAccount') {
+      return;
+    }
 
     $event->display['settings'] = [
       'sort' => [
         ['id', 'ASC'],
       ],
+      'searchFields' => ['id', 'ba_ref.reference'],
       'columns' => [
         [
           'type' => 'field',
