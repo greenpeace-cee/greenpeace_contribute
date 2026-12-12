@@ -30,6 +30,7 @@ class BankAccountAutocompleteTest extends GreenpeaceContributeTestCase {
     $this->donorId = $this->createContact();
     $this->donorAccountId = $this->createBankAccount($this->donorId, 'AT611904300234573201');
     $this->otherAccountId = $this->createBankAccount($this->createContact('Other'), 'AT483200000012345864');
+    $this->logIn(['access CiviCRM', 'access CiviContribute', 'view all contacts', 'access all custom data']);
   }
 
   public function tearDown(): void {
@@ -94,17 +95,45 @@ class BankAccountAutocompleteTest extends GreenpeaceContributeTestCase {
     $this->assertArrayHasKey($this->otherAccountId, $results);
   }
 
+  public static function organizationAccountFieldProvider(): array {
+    return [['to_ba'], ['refund_account']];
+  }
+
   /**
    * The organization's account fields keep their own filter (accounts of
    * contact 1), the donor from the form doesn't apply.
+   *
+   * @dataProvider organizationAccountFieldProvider
    */
-  public function testDonorFilterOnlyAppliesToDonorAccountField(): void {
+  public function testDonorFilterOnlyAppliesToDonorAccountField(string $fieldName): void {
     $organizationAccountId = $this->createBankAccount(1, 'AT022011100000000000');
     $_SERVER['HTTP_REFERER'] = $this->contributionFormUrl($this->donorId);
 
-    $results = $this->autocomplete($this->getCustomDataFormParams('to_ba'));
+    $results = $this->autocomplete($this->getCustomDataFormParams($fieldName));
 
     $this->assertSame([$organizationAccountId], array_keys($results));
+  }
+
+  public static function bankAccountFieldProvider(): array {
+    return [['from_ba'], ['to_ba'], ['refund_account']];
+  }
+
+  /**
+   * The edit form loads the label of the stored account by ID.
+   *
+   * @dataProvider bankAccountFieldProvider
+   */
+  public function testFieldShowsStoredAccount(string $fieldName): void {
+    $accountId = $this->createBankAccount(1, 'AT022011100000000000');
+    $params = $this->getCustomDataFormParams($fieldName);
+
+    $results = BankAccount::autocomplete()
+      ->setFormName($params['formName'])
+      ->setFieldName($params['fieldName'])
+      ->setIds([$accountId])
+      ->execute();
+
+    $this->assertSame('AT022011100000000000', $results->single()['label']);
   }
 
   private function contributionFormUrl(int $contactId): string {
@@ -133,7 +162,7 @@ class BankAccountAutocompleteTest extends GreenpeaceContributeTestCase {
    *   Results keyed by bank account ID.
    */
   private function autocomplete(array $params): array {
-    $action = BankAccount::autocomplete(FALSE)->setInput('AT');
+    $action = BankAccount::autocomplete()->setInput('AT');
     if ($params) {
       $action->setFormName($params['formName'])->setFieldName($params['fieldName']);
     }

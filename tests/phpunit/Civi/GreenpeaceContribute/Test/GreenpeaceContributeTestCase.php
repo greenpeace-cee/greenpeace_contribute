@@ -49,8 +49,19 @@ abstract class GreenpeaceContributeTestCase extends \PHPUnit\Framework\TestCase 
 
   public function tearDown(): void {
     \CRM_Core_Session::singleton()->set('userID', NULL);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
     unset($_SERVER['HTTP_REFERER']);
     parent::tearDown();
+  }
+
+  /**
+   * Log in as a new contact with only these permissions.
+   */
+  protected function logIn(array $permissions): int {
+    $contactId = $this->createContact('User');
+    \CRM_Core_Session::singleton()->set('userID', $contactId);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
+    return $contactId;
   }
 
   protected function createContact(string $lastName = 'Donor'): int {
@@ -75,7 +86,7 @@ abstract class GreenpeaceContributeTestCase extends \PHPUnit\Framework\TestCase 
       ->single()['id'];
   }
 
-  protected function createBankAccount(int $contactId, string $iban): int {
+  protected function createBankAccount(?int $contactId, string $iban): int {
     $bankAccountId = BankAccount::create(FALSE)
       ->addValue('contact_id', $contactId)
       ->addValue('description', 'Test account')

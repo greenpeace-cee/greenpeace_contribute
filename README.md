@@ -30,6 +30,10 @@ Bank account autocompletes show the IBAN and the owner. On the contribution form
 of a contact, the donor's bank account field only offers that contact's
 accounts.
 
+Users with "access CiviContribute" can read the bank accounts and IBANs of the
+contacts they may see, e.g. in these autocompletes and in SearchKit. If
+CiviBanking declares other API4 permissions for them, those apply instead.
+
 ## Contribution activities
 
 Core creates a Contribution activity only for completed contributions. This
